@@ -14,8 +14,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Replit AI Integrations를 통해 Claude를 호출하고, 응답을 JSON으로 해석한다.
+ * Claude를 호출하고, 응답을 JSON으로 해석한다.
  * 이 클래스는 DB를 전혀 모른다. 트랜잭션 밖에서만 호출된다.
+ *
+ * <p>연결 정보는 두 가지 중 하나로 받는다. 주소와 키는 반드시 같은 쌍에서 가져온다(키가 엉뚱한 곳으로 나가지 않게).
+ * <ol>
+ *   <li>Replit AI Integrations: AI_INTEGRATIONS_ANTHROPIC_BASE_URL + AI_INTEGRATIONS_ANTHROPIC_API_KEY</li>
+ *   <li>Anthropic API 직접 호출: ANTHROPIC_API_KEY (+ 선택 ANTHROPIC_BASE_URL, 기본 https://api.anthropic.com)</li>
+ * </ol>
+ * 둘 다 없으면 서버는 그대로 뜨고, 출제·채점을 요청할 때만 키가 없다는 안내를 남긴다.
+ * 노트 보기와 검색은 Claude 없이 동작한다.
  */
 @Component
 public class ClaudeClient {
@@ -23,6 +31,9 @@ public class ClaudeClient {
     private static final Logger log = LoggerFactory.getLogger(ClaudeClient.class);
     private static final int MAX_ATTEMPTS = 2;
 
+    private static final String DEFAULT_BASE_URL = "https://api.anthropic.com";
+
+    /** 키가 없으면 null. */
     private final AnthropicClient client;
     private final ObjectMapper objectMapper;
     private final String model;
@@ -30,23 +41,41 @@ public class ClaudeClient {
 
     public ClaudeClient(
             ObjectMapper objectMapper,
-            @Value("${AI_INTEGRATIONS_ANTHROPIC_BASE_URL:}") String baseUrl,
-            @Value("${AI_INTEGRATIONS_ANTHROPIC_API_KEY:}") String apiKey,
+            @Value("${AI_INTEGRATIONS_ANTHROPIC_BASE_URL:}") String integrationBaseUrl,
+            @Value("${AI_INTEGRATIONS_ANTHROPIC_API_KEY:}") String integrationApiKey,
+            @Value("${ANTHROPIC_BASE_URL:}") String directBaseUrl,
+            @Value("${ANTHROPIC_API_KEY:}") String directApiKey,
             @Value("${coach.model}") String model,
             @Value("${coach.max-tokens}") long maxTokens) {
-        if (baseUrl.isBlank() || apiKey.isBlank()) {
-            throw new IllegalStateException(
-                    "AI_INTEGRATIONS_ANTHROPIC_BASE_URL, AI_INTEGRATIONS_ANTHROPIC_API_KEY 환경 변수가 필요합니다.");
+        String baseUrl = null;
+        String apiKey = null;
+        if (!integrationBaseUrl.isBlank() && !integrationApiKey.isBlank()) {
+            baseUrl = integrationBaseUrl;
+            apiKey = integrationApiKey;
+        } else if (!directApiKey.isBlank()) {
+            baseUrl = directBaseUrl.isBlank() ? DEFAULT_BASE_URL : directBaseUrl;
+            apiKey = directApiKey;
         }
-        this.client = AnthropicOkHttpClient.builder()
-                .baseUrl(baseUrl)
-                .apiKey(apiKey)
-                .timeout(Duration.ofSeconds(120))
-                .maxRetries(1)
-                .build();
+        if (apiKey == null) {
+            log.warn("Claude API 키가 없습니다. 출제·채점은 꺼지고 노트 보기와 검색만 동작합니다. "
+                    + "ANTHROPIC_API_KEY를 설정하면 켜집니다.");
+            this.client = null;
+        } else {
+            this.client = AnthropicOkHttpClient.builder()
+                    .baseUrl(baseUrl)
+                    .apiKey(apiKey)
+                    .timeout(Duration.ofSeconds(120))
+                    .maxRetries(1)
+                    .build();
+        }
         this.objectMapper = objectMapper;
         this.model = model;
         this.maxTokens = maxTokens;
+    }
+
+    /** 출제·채점을 할 수 있는 상태인지. */
+    public boolean isConfigured() {
+        return client != null;
     }
 
     /**
@@ -55,6 +84,9 @@ public class ClaudeClient {
      * @param validate 해석한 값을 검증·정리한다. 형식이 맞지 않으면 CoachException을 던진다.
      */
     public <T, R> R askJson(String system, String user, Class<T> type, Function<T, R> validate) {
+        if (client == null) {
+            throw new ClaudeNotConfiguredException();
+        }
         CoachException last = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {

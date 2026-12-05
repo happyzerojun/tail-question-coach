@@ -9,13 +9,17 @@ SQLD(SQL 개발자)와 정보처리기사 필기·실기를 준비하는 한 사
 | 구분 | 사용 기술 |
 | --- | --- |
 | 언어, 프레임워크 | Java 21, Spring Boot 3, Spring Data JPA |
-| DB | PostgreSQL (Replit 내장 DB, `DATABASE_URL`) |
+| DB | PostgreSQL + pgvector (`DATABASE_URL`, 로컬은 `docker-compose.yml`) |
 | 화면 | Thymeleaf + 모바일 우선 CSS (프런트엔드 빌드 없음) |
-| AI | Replit AI Integrations로 Anthropic Claude 호출 (`anthropic-java` SDK) |
+| AI | Anthropic Claude 호출 (`anthropic-java` SDK) |
 
-Claude 호출에는 별도 API 키가 필요 없다. Replit AI Integrations가
-`AI_INTEGRATIONS_ANTHROPIC_BASE_URL`, `AI_INTEGRATIONS_ANTHROPIC_API_KEY` 환경 변수를 넣어 주고,
-사용량은 Replit 크레딧으로 과금된다.
+Claude 연결 정보는 둘 중 하나로 받는다. 주소와 키는 항상 같은 쌍에서 가져온다(키가 엉뚱한 곳으로 나가지 않게).
+
+- Replit: AI Integrations가 넣어 주는 `AI_INTEGRATIONS_ANTHROPIC_BASE_URL`, `AI_INTEGRATIONS_ANTHROPIC_API_KEY`
+- 그 밖의 환경: `ANTHROPIC_API_KEY` (주소는 선택 `ANTHROPIC_BASE_URL`, 기본 `https://api.anthropic.com`)
+
+둘 다 없어도 서버는 뜬다. 출제·채점만 꺼지고, 요청하면 "키가 설정되지 않았다"는 안내를 저장해 화면에 보여 준다.
+같은 요청을 다시 시도해도 결과가 같으므로 일반 오류("잠시 후 다시 시도")와 구분한다.
 
 ## 실행
 
@@ -26,6 +30,7 @@ mvn -q -Dmaven.repo.local=../../.cache/m2 -DskipTests package && java -jar targe
 ```
 
 Replit에서는 `artifacts/tail-question-coach: web` 워크플로가 위의 개발 실행 명령을 돌린다.
+Replit 밖에서 실행하는 방법(docker compose + `.env`)은 저장소 루트 README의 "로컬 실행"에 있다.
 
 ## 기능
 

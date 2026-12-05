@@ -30,11 +30,24 @@ SQLD와 정보처리기사(필기·실기)를 준비하며 직접 쓰려고 만�
 
 평가 질문을 노트와 다른 말로 써서 키워드 검색에 불리한 조건입니다. 실제 시험 지문에는 `ROLLUP` 같은 용어가 그대로 나오므로 혼합 검색을 유지했습니다. 해석과 한계는 앱 README의 "평가 결과"에 있습니다.
 
-## 실행
+## 로컬 실행
+
+필요한 것: Java 21, Maven, Docker
 
 ```bash
 cd artifacts/tail-question-coach
+docker compose up -d                  # PostgreSQL 16 + pgvector (포트 5433)
+cp .env.example .env                  # 키는 선택. 비워 둬도 서버는 뜹니다
+set -a; source .env; set +a
 mvn spring-boot:run
 ```
 
-필요한 환경 변수: `DATABASE_URL`, Claude 호출용 키, 임베딩용 `EMBEDDING_API_KEY`(없으면 키워드 검색만 동작).
+http://localhost:8080 에서 확인합니다. 키에 따라 켜지는 기능이 다릅니다.
+
+| `.env`에 넣은 키 | 동작 |
+| --- | --- |
+| 없음 | 개념 노트 보기, 키워드 검색. 출제를 누르면 키가 없다는 안내가 나옵니다 |
+| `ANTHROPIC_API_KEY` | 출제, 채점, 꼬리질문까지 전체 |
+| `EMBEDDING_API_KEY` (Gemini) 추가 | 벡터 검색이 켜져 혼합 검색(RRF)으로 근거를 찾습니다 |
+
+확장(vector, pg_trgm), 테이블, 개념 노트 44개는 앱이 시작할 때 만듭니다. Replit에서는 `AI_INTEGRATIONS_ANTHROPIC_*` 변수로 같은 코드가 동작합니다.

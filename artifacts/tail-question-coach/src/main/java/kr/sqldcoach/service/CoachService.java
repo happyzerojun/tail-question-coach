@@ -4,6 +4,7 @@ import jakarta.annotation.PreDestroy;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import kr.sqldcoach.coach.ClaudeNotConfiguredException;
 import kr.sqldcoach.coach.CoachAi;
 import kr.sqldcoach.coach.GeneratedQuestion;
 import kr.sqldcoach.coach.GradeResult;
@@ -87,7 +88,7 @@ public class CoachService {
             study.saveGenerated(questionId, generated, Retriever.used(evidence, generated.usedNotes()));
         } catch (Exception e) {
             log.error("문제 출제 실패 (question={})", questionId, e);
-            study.failGeneration(questionId, AI_ERROR);
+            study.failGeneration(questionId, failureMessage(e));
         }
     }
 
@@ -145,7 +146,7 @@ public class CoachService {
             study.saveGrading(attemptId, result, Retriever.used(evidence, result.usedNotes()));
         } catch (Exception e) {
             log.error("채점 실패 (attempt={})", attemptId, e);
-            study.failGrading(attemptId, AI_ERROR);
+            study.failGrading(attemptId, failureMessage(e));
         }
     }
 
@@ -157,5 +158,10 @@ public class CoachService {
             return question.getCorrectAnswer().equals(attempt.getAnswer());
         }
         return null;
+    }
+
+    /** 키가 없는 경우는 다시 시도해도 같으므로 원인을 그대로 보여 준다. 그 밖의 오류는 일반 안내. */
+    private static String failureMessage(Exception e) {
+        return e instanceof ClaudeNotConfiguredException ? e.getMessage() : AI_ERROR;
     }
 }

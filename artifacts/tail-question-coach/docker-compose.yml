@@ -1,0 +1,16 @@
+# 로컬 실행용 PostgreSQL(pgvector 포함). 확장(vector, pg_trgm)과 테이블은 앱이 시작할 때 만든다.
+# 셔틀 프로젝트와 함께 띄울 수 있게 포트를 5433으로 둔다. 값은 로컬 전용이다.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: coach
+      POSTGRES_USER: coach
+      POSTGRES_PASSWORD: coach
+    ports:
+      - "5433:5432"
+    volumes:
+      - coach-db:/var/lib/postgresql/data
+
+volumes:
+  coach-db:
