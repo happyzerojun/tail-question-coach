@@ -8,7 +8,7 @@ import kr.sqldcoach.domain.Exam;
 import kr.sqldcoach.domain.QuestionType;
 import org.springframework.stereotype.Component;
 
-/** 출제와 채점 프롬프트를 만들고, Claude의 JSON 응답이 약속한 형식인지 검증한다. */
+/** 출제와 채점 프롬프트를 만들고, LLM의 JSON 응답이 약속한 형식인지 검증한다. */
 @Component
 public class CoachAi {
 
@@ -55,10 +55,10 @@ public class CoachAi {
                 .append("하고, 관련이 없는 조각은 무시하세요. 실제로 근거로 삼은 조각의 번호를 usedNotes에 적습니다.\n\n");
     }
 
-    private final ClaudeClient claude;
+    private final LlmClient llm;
 
-    public CoachAi(ClaudeClient claude) {
-        this.claude = claude;
+    public CoachAi(LlmClient llm) {
+        this.llm = llm;
     }
 
     public GeneratedQuestion generateQuestion(Exam exam, String subjectName, String topicName,
@@ -117,7 +117,7 @@ public class CoachAi {
                 }
                 """);
 
-        return claude.askJson(system(exam), prompt.toString(), GeneratedQuestion.class,
+        return llm.askJson(system(exam), prompt.toString(), GeneratedQuestion.class,
                 generated -> validateQuestion(generated, type));
     }
 
@@ -228,7 +228,7 @@ public class CoachAi {
                 }
                 """);
 
-        return claude.askJson(system(t.exam()), prompt.toString(), GradeResult.class,
+        return llm.askJson(system(t.exam()), prompt.toString(), GradeResult.class,
                 result -> validateGrade(result, knownCorrect, mustContinue, mustFinish));
     }
 

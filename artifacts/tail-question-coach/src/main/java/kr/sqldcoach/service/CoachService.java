@@ -4,7 +4,7 @@ import jakarta.annotation.PreDestroy;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import kr.sqldcoach.coach.ClaudeNotConfiguredException;
+import kr.sqldcoach.coach.LlmUnavailableException;
 import kr.sqldcoach.coach.CoachAi;
 import kr.sqldcoach.coach.GeneratedQuestion;
 import kr.sqldcoach.coach.GradeResult;
@@ -160,8 +160,8 @@ public class CoachService {
         return null;
     }
 
-    /** 키가 없는 경우는 다시 시도해도 같으므로 원인을 그대로 보여 준다. 그 밖의 오류는 일반 안내. */
+    /** 키 없음·한도 소진은 곧바로 다시 시도해도 같으므로 원인을 그대로 보여 준다. 그 밖의 오류는 일반 안내. */
     private static String failureMessage(Exception e) {
-        return e instanceof ClaudeNotConfiguredException ? e.getMessage() : AI_ERROR;
+        return e instanceof LlmUnavailableException ? e.getMessage() : AI_ERROR;
     }
 }

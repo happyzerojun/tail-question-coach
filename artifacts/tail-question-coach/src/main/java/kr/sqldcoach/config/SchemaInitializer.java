@@ -60,7 +60,13 @@ public class SchemaInitializer implements ApplicationRunner {
                 // 주제 이름은 이제 시험 안에서만 유일하다. SQLD만 있던 때의 '이름 유일' 제약을 없앤다.
                 "alter table topic drop constraint if exists ukmbunn9erv8nmf5lk1r2nu0nex",
                 // 문제 유형에 주관식이 추가됐다. 예전 값 목록으로 만들어진 CHECK 제약을 없앤다.
-                "alter table question drop constraint if exists question_type_check"
+                "alter table question drop constraint if exists question_type_check",
+                // 공개 데모의 하루 AI 호출 수 (DailyLlmQuota). 날짜당 한 행.
+                """
+                create table if not exists llm_daily_usage (
+                    usage_date date primary key,
+                    calls      int  not null check (calls >= 0)
+                )"""
         ).forEach(jdbc::execute);
         migrateEmbeddingDimensions();
     }

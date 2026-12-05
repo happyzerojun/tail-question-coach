@@ -21,6 +21,8 @@ import org.springframework.stereotype.Component;
  *
  * 기본값은 Gemini API의 OpenAI 호환 엔드포인트와 gemini-embedding-001 모델이다.
  * 키(EMBEDDING_API_KEY)가 없거나 호출이 되지 않으면 available()이 false가 되고 앱은 키워드 검색만 쓴다.
+ * 주소가 Gemini API 그대로이고 EMBEDDING_API_KEY가 비어 있으면 출제·채점용 GEMINI_API_KEY를 같이 쓴다.
+ * 같은 서비스로만 보내므로 키가 다른 곳으로 나가지 않는다. 주소를 바꿨다면 대신 쓰지 않는다.
  * 키는 Authorization 헤더로만 보내며 로그와 오류 문구에 남기지 않는다.
  */
 @Component
@@ -34,6 +36,7 @@ public class EmbeddingClient {
     private static final Duration MAX_BACKOFF = Duration.ofSeconds(60);
 
     private static final Logger log = LoggerFactory.getLogger(EmbeddingClient.class);
+    private static final String GEMINI_HOST_PREFIX = "https://generativelanguage.googleapis.com/";
 
     /** 다시 시도해도 소용없는 실패(키 오류, 잘못된 요청 등) */
     private static final class PermanentFailure extends RuntimeException {
@@ -57,11 +60,14 @@ public class EmbeddingClient {
     public EmbeddingClient(ObjectMapper objectMapper,
                            @Value("${rag.embedding.base-url:}") String baseUrl,
                            @Value("${rag.embedding.api-key:}") String apiKey,
+                           @Value("${GEMINI_API_KEY:}") String geminiApiKey,
                            @Value("${rag.embedding.model}") String model,
                            @Value("${rag.embedding.dimensions}") int dimensions) {
         this.objectMapper = objectMapper;
         this.baseUrl = baseUrl.strip().replaceAll("/+$", "");
-        this.apiKey = apiKey.strip();
+        this.apiKey = !apiKey.isBlank() || !this.baseUrl.startsWith(GEMINI_HOST_PREFIX)
+                ? apiKey.strip()
+                : geminiApiKey.strip();
         this.model = model;
         this.dimensions = dimensions;
     }
