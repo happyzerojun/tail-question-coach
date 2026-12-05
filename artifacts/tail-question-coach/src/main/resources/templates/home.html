@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('문제 풀기')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="page">
+  <section class="hero">
+    <p class="eyebrow">SQL 개발자 자격시험</p>
+    <h1>답만 맞히지 말고, 왜 그런지까지.</h1>
+    <p class="lead">주제를 고르면 기출 스타일 문제가 하나 나옵니다. 답과 이유를 적으면 채점한 뒤, 이유의 허점을 파고드는 꼬리질문이 최대 3단계까지 이어집니다.</p>
+    <div class="hero-actions">
+      <a class="btn amber" th:if="${dueCount > 0}" th:href="@{/review}"
+         th:text="'오늘 복습할 문제 ' + ${dueCount} + '개'">오늘 복습할 문제 3개</a>
+      <a class="btn ghost-light" th:if="${unfinished != null}" th:href="@{/questions/{id}(id=${unfinished.id})}">풀던 문제 이어서 하기</a>
+    </div>
+  </section>
+
+  <section class="subject" th:each="group : ${groups}">
+    <h2 th:text="${group.name()}">1과목 데이터 모델링의 이해</h2>
+    <ul class="topic-grid">
+      <li th:each="s : ${group.topics()}">
+        <a class="topic-card" th:href="@{/topics/{id}(id=${s.topic().id})}">
+          <span class="topic-name" th:text="${s.topic().name}">정규화</span>
+          <span class="topic-desc" th:text="${s.topic().description}">설명</span>
+          <span class="topic-meta" th:if="${s.solved() == 0}">아직 풀지 않음</span>
+          <span class="topic-meta" th:if="${s.solved() > 0}">
+            <span th:text="${s.solved()} + '문제'">3문제</span>
+            <span class="rate" th:classappend="${s.level()}" th:text="'정답률 ' + ${s.accuracy()} + '%'">정답률 67%</span>
+          </span>
+        </a>
+      </li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

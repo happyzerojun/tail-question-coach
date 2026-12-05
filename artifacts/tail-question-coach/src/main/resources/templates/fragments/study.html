@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 문제 본문. revealed가 true면 정답 보기를 표시하고, picked는 내가 고른 번호다. -->
+<section class="card question-card" th:fragment="question(q, revealed, picked)">
+  <p class="stem" th:text="${q.stem}">문제 지문</p>
+  <pre class="code" th:if="${q.code}" th:text="${q.code}">SELECT 1 FROM DUAL;</pre>
+  <ol class="choices" th:if="${q.multipleChoice}">
+    <li th:each="choice, it : ${q.choices}"
+        th:classappend="${(revealed and q.correctAnswer == '' + it.count ? 'is-correct ' : '') + (picked == '' + it.count ? 'is-picked' : '')}">
+      <span class="choice-no" th:text="${it.count}">1</span>
+      <span class="choice-text" th:text="${choice}">보기</span>
+      <span class="choice-tag" th:if="${revealed and q.correctAnswer == '' + it.count}">정답</span>
+      <span class="choice-tag mine" th:if="${picked == '' + it.count and !(revealed and q.correctAnswer == '' + it.count)}">내 선택</span>
+    </li>
+  </ol>
+</section>
+
+<!-- 답변 하나와 그 채점 결과 -->
+<article class="turn" th:fragment="turn(a)" th:classappend="${a.wrong} ? 'is-wrong' : (${a.graded} ? 'is-right')">
+  <header class="turn-head">
+    <span class="turn-step" th:text="${a.stepLabel}">문제 답변</span>
+    <span class="badge right" th:if="${a.graded and a.correct}">맞음</span>
+    <span class="badge wrong" th:if="${a.wrong}">틀림</span>
+  </header>
+  <p class="turn-prompt" th:if="${a.step > 0}" th:text="${a.prompt}">꼬리질문 내용</p>
+  <dl class="turn-answer">
+    <dt th:text="${a.step == 0} ? '내 답' : '내 답변'">내 답</dt>
+    <dd th:text="${a.answerText}">2번</dd>
+    <dt th:if="${a.step == 0}">이유</dt>
+    <dd th:if="${a.step == 0}" th:text="${a.reason}">이유</dd>
+  </dl>
+  <div class="turn-grade" th:if="${a.graded}">
+    <p class="feedback" th:text="${a.feedback}">채점 설명</p>
+    <div class="flaws" th:if="${!a.flaws.isEmpty()}">
+      <p class="flaws-title" th:text="${a.step == 0} ? '이유의 허점' : '설명의 허점'">이유의 허점</p>
+      <ul>
+        <li th:each="flaw : ${a.flaws}" th:text="${flaw}">허점</li>
+      </ul>
+    </div>
+  </div>
+</article>
+
+<!-- 풀이가 끝난 뒤의 정리: 핵심 개념 3줄, 틀린 지점 -->
+<section class="card wrapup" th:fragment="wrapup(last, wrongCount)">
+  <h2>핵심 개념 3줄</h2>
+  <ol class="summary">
+    <li th:each="line : ${last.summary}" th:text="${line}">요약</li>
+  </ol>
+  <h2>내가 틀린 지점</h2>
+  <ul class="weak-points" th:if="${!last.weakPoints.isEmpty()}">
+    <li th:each="point : ${last.weakPoints}" th:text="${point}">틀린 지점</li>
+  </ul>
+  <p class="muted" th:if="${last.weakPoints.isEmpty() and wrongCount == 0}">
+    문제와 꼬리질문을 모두 맞혔습니다. 틀린 지점이 없습니다.
+  </p>
+  <p class="muted" th:if="${last.weakPoints.isEmpty() and wrongCount > 0}">
+    위 문답에서 '틀림'으로 표시된 답변을 다시 확인해 보세요.
+  </p>
+</section>
+
+</body>
+</html>

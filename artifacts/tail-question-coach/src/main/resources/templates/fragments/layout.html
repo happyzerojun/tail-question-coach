@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · SQLD 꼬리질문 코치'">SQLD 꼬리질문 코치</title>
+  <meta name="description" content="SQLD 기출 스타일 문제를 풀고, 답의 이유를 파고드는 꼬리질문으로 개념을 다지는 학습 코치">
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script th:src="@{/js/app.js}" defer></script>
+</head>
+
+<body>
+
+<header class="topbar" th:fragment="nav">
+  <a class="brand" th:href="@{/}">
+    <span class="brand-mark">SQLD</span>
+    <span class="brand-name">꼬리질문 코치</span>
+  </a>
+  <nav class="menu" aria-label="주 메뉴">
+    <a th:href="@{/}" th:classappend="${active == 'home'} ? 'on'">문제 풀기</a>
+    <a th:href="@{/review}" th:classappend="${active == 'review'} ? 'on'">
+      복습<span class="count" th:if="${dueCount > 0}" th:text="${dueCount}">3</span>
+    </a>
+    <a th:href="@{/notes}" th:classappend="${active == 'notes'} ? 'on'">오답노트</a>
+    <a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'on'">정답률</a>
+  </nav>
+</header>
+
+<p class="alert" th:fragment="flash" th:if="${error}" th:text="${error}" role="alert">오류</p>
+
+</body>
+</html>

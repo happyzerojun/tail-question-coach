@@ -1,45 +1,39 @@
-# [Project name]
+# SQLD 꼬리질문 학습 코치
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+SQLD(SQL 개발자) 자격증 수험생 1인용 한국어 학습 웹앱. Claude가 기출 스타일 문제를 내고, 답과 이유를 채점한 뒤 꼬리질문을 최대 3단계까지 이어 간다. 오답노트, 주제별 정답률, 1·3·7일 간격 반복 복습을 제공한다.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Workflow `artifacts/tail-question-coach: web` runs `mvn -q -Dmaven.repo.local=../../.cache/m2 spring-boot:run` (reads `PORT`)
+- Compile check: `cd artifacts/tail-question-coach && mvn -q -Dmaven.repo.local=../../.cache/m2 compile`
+- Templates and static files are served from `target/classes`; restart the workflow after changing them.
+- Required env: `DATABASE_URL` (Replit Postgres), `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` / `AI_INTEGRATIONS_ANTHROPIC_API_KEY` (set by Replit AI Integrations; no user API key)
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Java 21, Spring Boot 3, Spring Data JPA, PostgreSQL, Thymeleaf + plain CSS, `anthropic-java` SDK
+- These are required by the user. Do not replace them with Node/React.
+- The pnpm workspace (`artifacts/api-server`, `lib/*`) is only the leftover scaffold with a health route; the app does not use it.
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/tail-question-coach/README.md` — Korean design decisions (source of truth for the why)
+- `artifacts/tail-question-coach/src/main/java/kr/sqldcoach` — `domain`, `coach` (Claude prompts and JSON validation), `service`, `web`
+- `artifacts/tail-question-coach/src/main/resources` — templates, `static/css/app.css`, `application.properties`
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
-
-## Product
-
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Claude is never called inside a DB transaction: claim state in a short transaction, call Claude with no transaction, save in a second short transaction.
+- Duplicate submits are absorbed by conditional UPDATE claims plus unique constraints, not by UI alone.
+- POST handlers only accept work and redirect; pages poll `/questions/{id}/state`.
+- Schema is created by `ddl-auto=update`; topics are seeded at startup.
+- No authentication: single learner. Dates use Asia/Seoul.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
-
-## Gotchas
-
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- All screens and copy in Korean, no emojis.
+- Do not publish; verify in the development preview only unless the user asks.
 
 ## Pointers
 
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- See the `pnpm-workspace` skill only for the leftover scaffold packages

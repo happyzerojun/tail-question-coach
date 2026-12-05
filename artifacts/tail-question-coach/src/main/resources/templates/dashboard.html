@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('주제별 정답률')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="page narrow">
+  <h1>주제별 정답률</h1>
+  <p class="lead dark">정답률은 문제의 답을 맞힌 비율이고, 꼬리질문 통과율은 이유를 제대로 설명한 비율입니다. 복습으로 다시 푼 것도 포함합니다.</p>
+
+  <section class="subject" th:each="group : ${groups}">
+    <h2 th:text="${group.name()}">1과목</h2>
+    <ul class="rate-list">
+      <li th:each="s : ${group.topics()}" th:classappend="${s.solved() == 0} ? 'untouched'">
+        <a class="rate-name" th:href="@{/topics/{id}(id=${s.topic().id})}" th:text="${s.topic().name}">정규화</a>
+        <span class="rate-count" th:text="${s.solved() == 0} ? '풀지 않음' : ${s.solved()} + '문제 중 ' + ${s.mainCorrect()} + '개 정답'">3문제 중 2개 정답</span>
+        <div class="bar" th:if="${s.solved() > 0}" role="img"
+             th:attr="aria-label='정답률 ' + ${s.accuracy()} + '%'">
+          <span class="bar-fill" th:classappend="${s.level()}" th:style="'width:' + ${s.accuracy()} + '%'"></span>
+        </div>
+        <span class="rate-value" th:if="${s.solved() > 0}" th:text="${s.accuracy()} + '%'">67%</span>
+        <span class="rate-follow" th:if="${s.followTotal() > 0}"
+              th:text="'꼬리질문 통과율 ' + ${s.followAccuracy()} + '% (' + ${s.followCorrect()} + '/' + ${s.followTotal()} + ')'">꼬리질문 통과율 50% (2/4)</span>
+      </li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

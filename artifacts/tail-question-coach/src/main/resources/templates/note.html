@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('오답노트')}"></head>
+<body th:with="q=${note.question()}">
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="page narrow">
+  <a class="back" th:href="@{/notes}">오답노트</a>
+  <p class="tags">
+    <span class="tag" th:text="${q.topic.name}">조인</span>
+    <span class="tag" th:text="${q.type.label}">4지선다</span>
+    <span class="tag" th:if="${q.keyConcept != null}" th:text="${q.keyConcept}">핵심 개념</span>
+  </p>
+
+  <section th:replace="~{fragments/study :: question(${q}, true, null)}"></section>
+  <section class="card">
+    <h2>해설</h2>
+    <p class="answer-line">
+      <span class="answer-label">정답</span>
+      <span class="answer-value" th:text="${q.correctAnswerText}">2번</span>
+    </p>
+    <p class="explanation" th:text="${q.explanation}">해설</p>
+  </section>
+
+  <section class="round" th:each="r : ${note.rounds()}">
+    <h2 th:text="${r.roundNo() == 1} ? '처음 풀이' : '복습 ' + ${r.roundNo() - 1} + '회차'">처음 풀이</h2>
+    <p class="muted" th:text="${#temporals.format(r.attempts()[0].createdAt, 'yyyy년 M월 d일')}">날짜</p>
+    <th:block th:each="a : ${r.attempts()}">
+      <article th:replace="~{fragments/study :: turn(${a})}"></article>
+    </th:block>
+    <th:block th:if="${r.finished()}">
+      <section th:replace="~{fragments/study :: wrapup(${r.last()}, ${r.wrongCount()})}"></section>
+    </th:block>
+    <p class="muted" th:unless="${r.finished()}">이 풀이는 아직 끝나지 않았습니다.</p>
+  </section>
+
+  <div class="actions">
+    <form method="post" th:action="@{/questions/{id}/review(id=${q.id})}">
+      <button class="btn primary" type="submit" data-busy="여는 중">이 문제 다시 풀기</button>
+    </form>
+    <span class="muted" th:if="${note.nextReview() != null}"
+          th:text="'다음 복습 예정일 ' + ${#temporals.format(note.nextReview().dueDate, 'M월 d일')}">다음 복습</span>
+  </div>
+</main>
+</body>
+</html>

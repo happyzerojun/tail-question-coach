@@ -1,0 +1,2 @@
+- [Java app in the pnpm monorepo](java-in-monorepo.md) — Maven repo location, artifact.toml shape for a Spring Boot web artifact, restart rule for templates
+- [Claude via Replit AI Integrations from Java](anthropic-java.md) — model name and SDK setup that worked at runtime

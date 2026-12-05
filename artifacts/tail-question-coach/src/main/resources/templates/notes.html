@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('오답노트')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="page narrow">
+  <h1>오답노트</h1>
+  <p class="lead dark">문제나 꼬리질문을 한 번이라도 틀린 문제가 모입니다. 문답 기록 전체를 다시 볼 수 있습니다.</p>
+
+  <form class="filter" method="get" th:action="@{/notes}">
+    <label for="topicId">주제</label>
+    <select id="topicId" name="topicId" data-autosubmit>
+      <option value="">전체</option>
+      <option th:each="s : ${stats}" th:value="${s.topic().id}" th:text="${s.topic().name}"
+              th:selected="${s.topic().id == topicId}">정규화</option>
+    </select>
+    <noscript><button class="btn ghost small" type="submit">보기</button></noscript>
+  </form>
+
+  <p class="empty" th:if="${notes.isEmpty()}">아직 틀린 문제가 없습니다.</p>
+  <ul class="note-list">
+    <li th:each="n : ${notes}">
+      <a class="note-row" th:href="@{/notes/{id}(id=${n.question().id})}">
+        <span class="note-meta">
+          <span class="tag" th:text="${n.question().topic.name}">조인</span>
+          <span class="tag" th:text="${n.question().type.label}">4지선다</span>
+          <span class="muted" th:text="${#temporals.format(n.question().createdAt, 'M월 d일')}">12월 5일</span>
+        </span>
+        <span class="note-stem" th:text="${#strings.abbreviate(n.question().stem, 110)}">문제 지문</span>
+        <span class="note-foot">
+          <span class="badge wrong" th:text="'틀린 답변 ' + ${n.wrongCount()} + '개'">틀린 답변 2개</span>
+          <span th:if="${n.rounds() > 1}" th:text="'복습 ' + ${n.rounds() - 1} + '회'">복습 1회</span>
+          <span th:if="${n.nextReview() != null}"
+                th:text="'다음 복습 ' + ${#temporals.format(n.nextReview().dueDate, 'M월 d일')}">다음 복습 12월 6일</span>
+          <span class="badge right" th:if="${n.nextReview() == null and n.lastRoundClean()}">복습 완료</span>
+        </span>
+      </a>
+    </li>
+  </ul>
+</main>
+</body>
+</html>

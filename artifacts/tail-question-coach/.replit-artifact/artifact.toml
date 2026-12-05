@@ -1,0 +1,33 @@
+kind = "web"
+previewPath = "/"
+title = "SQLD 꼬리질문 학습 코치"
+description = "SQLD(SQL 개발자) 자격증 수험생을 위한 1인용 한국어 학습 웹앱. 과목과 주제를 고르면 Claude가 기출 스타일 문제를 내고, 답과 이유를 채점한 뒤 꼬리질문을 최대 3단계까지 이어 간다. 오답노트, 주제별 정답률, 간격 반복 복습을 제공한다."
+version = "1.0.0"
+id = "artifacts/tail-question-coach"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19789
+
+[services.development]
+run = "mvn -q -Dmaven.repo.local=../../.cache/m2 spring-boot:run"
+
+[services.production]
+
+[services.production.build]
+args = [ "mvn", "-q", "-f", "artifacts/tail-question-coach/pom.xml", "-DskipTests", "package" ]
+
+[services.production.run]
+args = [ "java", "-jar", "artifacts/tail-question-coach/target/app.jar" ]
+
+[services.production.run.env]
+PORT = "19789"
+
+[services.production.health.startup]
+path = "/"
+
+[services.env]
+PORT = "19789"
+BASE_PATH = "/"

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${page.question().topic.name} + ' 문제')}"></head>
+<body th:with="q=${page.question()}, cur=${page.current()}">
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="page narrow">
+  <a class="back" th:href="@{/topics/{id}(id=${q.topic.id})}" th:text="${q.topic.name}">조인</a>
+  <p class="tags">
+    <span class="tag" th:text="${q.type.label}">4지선다</span>
+    <span class="tag amber" th:if="${page.review()}" th:text="'복습 ' + ${page.roundNo() - 1} + '회차'">복습 1회차</span>
+    <span class="tag" th:if="${q.keyConcept != null and page.state() == 'DONE'}" th:text="${q.keyConcept}">핵심 개념</span>
+  </p>
+
+  <!-- 출제 중 / 출제 실패 -->
+  <section class="card waiting" th:if="${page.state() == 'GENERATING'}" th:attr="data-waiting=${page.stateKey()}">
+    <div class="spinner" aria-hidden="true"></div>
+    <h1>문제를 출제하고 있습니다</h1>
+    <p class="muted">기출 스타일 문제를 만들고 정답을 검증하는 중입니다. 보통 10~40초 걸립니다.</p>
+  </section>
+  <section class="card failed" th:if="${page.state() == 'GEN_FAILED'}">
+    <h1>문제를 출제하지 못했습니다</h1>
+    <p th:text="${q.errorMessage != null} ? ${q.errorMessage} : '응답이 너무 오래 걸렸습니다.'">오류</p>
+    <form method="post" th:action="@{/questions/{id}/retry(id=${q.id})}">
+      <button class="btn primary" type="submit" data-busy="다시 요청하는 중">다시 시도</button>
+    </form>
+  </section>
+
+  <th:block th:if="${cur != null}">
+    <!-- 답을 고르는 중인 4지선다는 아래 입력 폼이 보기를 보여 준다 -->
+    <th:block th:with="choosing=${page.state() == 'ANSWER' and cur.step == 0 and q.multipleChoice}">
+      <section class="card question-card" th:if="${choosing}">
+        <p class="stem" th:text="${q.stem}">문제 지문</p>
+        <pre class="code" th:if="${q.code}" th:text="${q.code}">SELECT 1 FROM DUAL;</pre>
+      </section>
+      <th:block th:unless="${choosing}">
+        <section th:replace="~{fragments/study :: question(${q}, ${page.answerRevealed()}, ${q.multipleChoice ? page.attempts()[0].answer : null})}"></section>
+      </th:block>
+    </th:block>
+
+    <p class="answer-line" th:if="${page.answerRevealed() and !q.multipleChoice}">
+      <span class="answer-label">정답</span>
+      <span class="answer-value" th:text="${q.correctAnswer}">결과</span>
+    </p>
+
+    <!-- 지금까지의 문답 -->
+    <th:block th:each="a : ${page.attempts()}" th:if="${a.status.name() != 'AWAITING'}">
+      <article th:replace="~{fragments/study :: turn(${a})}"></article>
+    </th:block>
+
+    <div id="now" class="now">
+      <p th:replace="~{fragments/layout :: flash}"></p>
+
+      <!-- 답 입력 -->
+      <form class="card answer-form" th:if="${page.state() == 'ANSWER'}" method="post"
+            th:action="@{/attempts/{id}/answer(id=${cur.id})}">
+        <th:block th:if="${cur.step == 0}">
+          <fieldset class="choice-picker" th:if="${q.multipleChoice}">
+            <legend>답 고르기</legend>
+            <label th:each="choice, it : ${q.choices}">
+              <input type="radio" name="answer" th:value="${it.count}" th:checked="${draftAnswer == '' + it.count}" required>
+              <span class="choice-no" th:text="${it.count}">1</span>
+              <span class="choice-text" th:text="${choice}">보기</span>
+            </label>
+          </fieldset>
+          <label class="field" th:unless="${q.multipleChoice}">
+            <span>예상 결과</span>
+            <textarea name="answer" rows="4" class="mono" required maxlength="4000"
+                      placeholder="SQL을 실행했을 때 나올 결과를 적어 주세요" th:text="${draftAnswer}"></textarea>
+          </label>
+          <label class="field">
+            <span>그렇게 답한 이유</span>
+            <textarea name="reason" rows="4" required maxlength="4000"
+                      placeholder="왜 그 답이라고 생각하는지 자신의 말로 적어 주세요" th:text="${draftReason}"></textarea>
+          </label>
+        </th:block>
+        <th:block th:if="${cur.step > 0}">
+          <p class="follow-label" th:text="'꼬리질문 ' + ${cur.step} + '단계 (최대 3단계)'">꼬리질문 1단계</p>
+          <p class="follow-question" th:text="${cur.prompt}">왜 그런가요?</p>
+          <label class="field">
+            <span>내 답변</span>
+            <textarea name="answer" rows="5" required maxlength="4000"
+                      placeholder="모르면 아는 데까지만 적어도 됩니다" th:text="${draftAnswer}"></textarea>
+          </label>
+        </th:block>
+        <button class="btn primary wide" type="submit" data-busy="답안을 보내는 중">채점 받기</button>
+      </form>
+
+      <!-- 채점 중 / 채점 실패 -->
+      <section class="card waiting" th:if="${page.state() == 'GRADING'}" th:attr="data-waiting=${page.stateKey()}">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2>채점하고 있습니다</h2>
+        <p class="muted">답과 이유를 살펴보는 중입니다. 보통 10~30초 걸립니다.</p>
+      </section>
+      <section class="card failed" th:if="${page.state() == 'GRADE_FAILED'}">
+        <h2>채점하지 못했습니다</h2>
+        <p th:text="${cur.errorMessage != null} ? ${cur.errorMessage} : '응답이 너무 오래 걸렸습니다.'">오류</p>
+        <p class="muted">적은 답은 그대로 저장되어 있습니다.</p>
+        <form method="post" th:action="@{/attempts/{id}/retry(id=${cur.id})}">
+          <button class="btn primary" type="submit" data-busy="다시 요청하는 중">다시 시도</button>
+        </form>
+      </section>
+
+      <!-- 풀이 끝 -->
+      <th:block th:if="${page.state() == 'DONE'}">
+        <section th:replace="~{fragments/study :: wrapup(${cur}, ${page.wrongCount()})}"></section>
+        <section class="card">
+          <h2>해설</h2>
+          <p class="answer-line">
+            <span class="answer-label">정답</span>
+            <span class="answer-value" th:text="${q.correctAnswerText}">2번</span>
+          </p>
+          <p class="explanation" th:text="${q.explanation}">해설</p>
+        </section>
+        <p class="review-note" th:if="${page.nextReview() != null}"
+           th:text="${#temporals.format(page.nextReview().dueDate, 'M월 d일')} + '에 다시 풀도록 복습 일정에 넣었습니다. (' + ${page.nextReview().intervalDays} + '일 간격)'">
+          복습 일정
+        </p>
+        <p class="review-note done" th:if="${page.nextReview() == null and page.review() and page.wrongCount() == 0}">
+          7일 복습까지 통과했습니다. 이 문제의 복습 일정은 끝났습니다.
+        </p>
+        <div class="actions">
+          <form method="post" th:action="@{/topics/{id}/questions(id=${q.topic.id})}">
+            <input type="hidden" name="requestKey" th:value="${requestKey}">
+            <button class="btn primary" type="submit" data-busy="출제를 요청하는 중">같은 주제 새 문제</button>
+          </form>
+          <a class="btn ghost" th:if="${dueCount > 0}" th:href="@{/review}">오늘의 복습 보기</a>
+          <a class="btn ghost" th:href="@{/}">다른 주제 고르기</a>
+        </div>
+      </th:block>
+    </div>
+  </th:block>
+</main>
+</body>
+</html>

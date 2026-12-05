@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${stat.topic().name})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="page narrow">
+  <a class="back" th:href="@{/}">주제 목록</a>
+  <p class="eyebrow" th:text="${stat.topic().subjectName}">2과목 SQL 기본 및 활용</p>
+  <h1 th:text="${stat.topic().name}">조인</h1>
+  <p class="lead dark" th:text="${stat.topic().description}">설명</p>
+  <p th:replace="~{fragments/layout :: flash}"></p>
+
+  <dl class="stat-row">
+    <div><dt>푼 문제</dt><dd th:text="${stat.solved()}">0</dd></div>
+    <div><dt>정답률</dt><dd th:text="${stat.accuracy() != null} ? ${stat.accuracy()} + '%' : '-'">-</dd></div>
+    <div><dt>꼬리질문 통과율</dt><dd th:text="${stat.followAccuracy() != null} ? ${stat.followAccuracy()} + '%' : '-'">-</dd></div>
+  </dl>
+
+  <form class="card" method="post" th:action="@{/topics/{id}/questions(id=${stat.topic().id})}">
+    <input type="hidden" name="requestKey" th:value="${requestKey}">
+    <fieldset class="type-picker" th:if="${stat.topic().subject == 2}">
+      <legend>문제 유형</legend>
+      <label><input type="radio" name="type" value="AUTO" checked><span>아무거나</span></label>
+      <label><input type="radio" name="type" value="MULTIPLE_CHOICE"><span>4지선다</span></label>
+      <label><input type="radio" name="type" value="SQL_RESULT"><span>SQL 결과 예측</span></label>
+    </fieldset>
+    <p class="muted" th:if="${stat.topic().subject == 1}">1과목은 4지선다 문제로 출제됩니다.</p>
+    <button class="btn primary wide" type="submit" data-busy="출제를 요청하는 중">문제 출제</button>
+  </form>
+
+  <section th:if="${!recent.isEmpty()}">
+    <h2>이 주제에서 최근에 푼 문제</h2>
+    <ul class="link-list">
+      <li th:each="q : ${recent}">
+        <a th:href="@{/questions/{id}(id=${q.id})}">
+          <span class="tag" th:text="${q.type.label}">4지선다</span>
+          <span th:text="${#strings.abbreviate(q.stem, 90)}">문제 지문</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
