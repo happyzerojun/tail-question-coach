@@ -7,7 +7,7 @@ SQLD, 정보처리기사 필기·실기 수험생 1인용 한국어 학습 웹�
 - Workflow `artifacts/tail-question-coach: web` runs `mvn -q -Dmaven.repo.local=../../.cache/m2 spring-boot:run` (reads `PORT`)
 - Compile check: `cd artifacts/tail-question-coach && mvn -q -Dmaven.repo.local=../../.cache/m2 compile`
 - Templates and static files are served from `target/classes`; restart the workflow after changing them.
-- Required env: `DATABASE_URL` (Replit Postgres), `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` / `AI_INTEGRATIONS_ANTHROPIC_API_KEY` (set by Replit AI Integrations; no user API key)
+- Required env: `DATABASE_URL` (Replit Postgres), `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` / `AI_INTEGRATIONS_ANTHROPIC_API_KEY` (set by Replit AI Integrations; no user API key), `EMBEDDING_API_KEY` (user's Gemini API key, optional)
 
 ## Stack
 
@@ -27,7 +27,7 @@ SQLD, 정보처리기사 필기·실기 수험생 1인용 한국어 학습 웹�
 - Duplicate submits are absorbed by conditional UPDATE claims plus unique constraints, not by UI alone.
 - POST handlers only accept work and redirect; pages poll `/questions/{id}/state`.
 - Schema is created by `ddl-auto=update`; `SchemaInitializer` handles what JPA cannot (extensions, `note_chunk` table and its HNSW/trigram indexes, dropping outdated constraints). Topics and default concept notes are seeded at startup.
-- RAG: concept notes are chunked per paragraph and retrieved for generation and grading. Replit AI Integrations has no embeddings endpoint, so retrieval is keyword-only (pg_trgm); vector and RRF hybrid code turns on when `EMBEDDING_BASE_URL` / `EMBEDDING_API_KEY` point to an OpenAI-compatible service. Embedding calls stay outside transactions too.
+- RAG: concept notes are chunked per paragraph and retrieved (pgvector + pg_trgm, RRF) for generation and grading. Embeddings come from the Gemini API OpenAI-compatible endpoint (`EMBEDDING_BASE_URL`, `EMBEDDING_MODEL=gemini-embedding-001`, `EMBEDDING_DIMENSIONS=1536`, secret `EMBEDDING_API_KEY`); Replit AI Integrations has no embeddings endpoint. Without the key the app falls back to keyword search. Embedding calls are batched, retried with backoff, and stay outside transactions.
 - No authentication: single learner. Dates use Asia/Seoul.
 
 ## User preferences

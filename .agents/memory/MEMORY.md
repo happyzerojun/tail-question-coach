@@ -1,3 +1,3 @@
 - [Java app in the pnpm monorepo](java-in-monorepo.md) — Maven repo location, artifact.toml shape for a Spring Boot web artifact, restart rule for templates
 - [Claude via Replit AI Integrations from Java](anthropic-java.md) — model name and SDK setup that worked at runtime
-- [Embeddings and hybrid search state](rag-embeddings.md) — AI Integrations has no embeddings; retrieval is keyword-only, vector path untested
+- [Embeddings and hybrid search state](rag-embeddings.md) — Gemini key via OpenAI-compatible endpoint, 1536 dims; eval outcome and HTTP/1.1 trap
