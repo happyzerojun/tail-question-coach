@@ -42,7 +42,7 @@ public class AdminController {
 
     private void status(Model model) {
         model.addAttribute("embeddingAvailable", embeddings.available());
-        model.addAttribute("embeddingModel", embeddings.getModel());
+        model.addAttribute("embeddingModel", embeddings.getModel() + " (" + embeddings.getDimensions() + "차원)");
         model.addAttribute("embeddingReason", embeddings.getUnavailableReason());
         model.addAttribute("chunkCount", chunks.count());
         model.addAttribute("embeddedCount", chunks.countEmbedded());
@@ -112,8 +112,13 @@ public class AdminController {
 
     @PostMapping("/notes/reindex")
     public String reindex(RedirectAttributes flash) {
-        int count = knowledge.reindexAll();
-        flash.addFlashAttribute("message", "노트 " + count + "개를 다시 색인했습니다.");
+        KnowledgeService.ReindexResult result = knowledge.reindexAll();
+        String summary = "노트 " + result.notes() + "개, 조각 " + result.chunks() + "개를 ";
+        if (result.embedded()) {
+            flash.addFlashAttribute("message", summary + "벡터와 키워드로 다시 색인했습니다.");
+        } else {
+            flash.addFlashAttribute("error", summary + "키워드 검색용으로만 색인했습니다. 임베딩 사유: " + result.failure());
+        }
         return "redirect:/admin/notes";
     }
 

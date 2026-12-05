@@ -114,11 +114,59 @@ public class KnowledgeService {
         });
     }
 
-    /** 모든 노트를 다시 색인한다. 임베딩 사용 가능 여부도 다시 확인한다. */
-    public int reindexAll() {
+    /** 전체 다시 색인의 결과 */
+    public record ReindexResult(int notes, int chunks, boolean embedded, String failure) {
+    }
+
+    /**
+     * 모든 노트를 다시 색인한다. 임베딩 사용 가능 여부도 다시 확인한다.
+     *
+     * 노트마다 따로 임베딩을 부르지 않고, 모든 노트의 조각을 모아 묶음으로 호출한다(호출 수를 줄여 무료 한도를 지킨다).
+     * 순서는 노트 하나를 색인할 때와 같다: 읽기(짧은 트랜잭션) → 임베딩(트랜잭션 없음) → 노트별 저장(짧은 트랜잭션).
+     * 임베딩이 끝내 실패하면 벡터 없이 저장해서 키워드 검색은 계속 되게 하고, 실패 사유를 돌려준다.
+     */
+    public synchronized ReindexResult reindexAll() {
         embeddings.refresh();
-        List<Long> ids = notes.findAll().stream().map(KnowledgeNote::getId).toList();
-        ids.forEach(this::index);
-        return ids.size();
+        List<Snapshot> snapshots = tx.execute(status -> notes.findAll().stream().map(n -> {
+            Topic t = n.getTopic();
+            return new Snapshot(n.getId(), n.getRevision(), t.getId(), t.getExam(), t.getName(),
+                    n.getTitle(), n.getContent());
+        }).toList());
+
+        List<List<String>> partsByNote = snapshots.stream().map(s -> Chunker.split(s.content())).toList();
+        List<String> texts = new java.util.ArrayList<>();
+        for (int i = 0; i < snapshots.size(); i++) {
+            Snapshot s = snapshots.get(i);
+            partsByNote.get(i).forEach(part -> texts.add(ChunkStore.searchText(s.topicName(), s.title(), part)));
+        }
+
+        List<float[]> vectors = null;
+        String failure = embeddings.available() ? null : embeddings.getUnavailableReason();
+        if (embeddings.available()) {
+            try {
+                vectors = embeddings.embed(texts);
+            } catch (Exception e) {
+                failure = e.getMessage();
+                log.warn("전체 색인의 임베딩 실패, 키워드 검색용으로만 색인합니다: {}", failure);
+            }
+        }
+
+        int offset = 0;
+        for (int i = 0; i < snapshots.size(); i++) {
+            Snapshot note = snapshots.get(i);
+            List<String> parts = partsByNote.get(i);
+            List<float[]> noteVectors = vectors == null ? null : vectors.subList(offset, offset + parts.size());
+            offset += parts.size();
+            tx.executeWithoutResult(status -> {
+                KnowledgeNote current = notes.findById(note.noteId()).orElse(null);
+                if (current == null || current.getRevision() != note.revision()) {
+                    return;
+                }
+                chunks.replace(note.noteId(), note.topicId(), note.exam(), note.topicName(), note.title(),
+                        parts, noteVectors);
+                current.markIndexed(parts.size(), noteVectors != null, clock.instant());
+            });
+        }
+        return new ReindexResult(snapshots.size(), texts.size(), vectors != null, failure);
     }
 }

@@ -55,19 +55,24 @@ public class Retriever {
 
     /** @param exam null이면 모든 시험의 노트에서 찾는다. */
     public List<Hit> search(Mode mode, Exam exam, String query, int limit) {
-        return switch (mode) {
-            case KEYWORD -> chunks.keywordSearch(exam, terms(query), limit);
-            case VECTOR -> vector(exam, query, limit);
-            case HYBRID -> embeddings.available()
-                    ? fuse(List.of(vector(exam, query, CANDIDATES),
-                            chunks.keywordSearch(exam, terms(query), CANDIDATES)), limit)
-                    : chunks.keywordSearch(exam, terms(query), limit);
-        };
+        boolean needsVector = mode == Mode.VECTOR || (mode == Mode.HYBRID && embeddings.available());
+        return search(mode, exam, query, needsVector ? embeddings.embed(List.of(query)).get(0) : null, limit);
     }
 
-    private List<Hit> vector(Exam exam, String query, int limit) {
-        float[] vector = embeddings.embed(List.of(query)).get(0);
-        return chunks.vectorSearch(exam, vector, limit);
+    /**
+     * 질의 벡터를 이미 구해 둔 경우의 검색. 평가처럼 같은 질문을 여러 방식으로 찾을 때 임베딩 호출을 아낀다.
+     *
+     * @param queryVector null이면 혼합 방식은 키워드 검색만으로 동작한다.
+     */
+    public List<Hit> search(Mode mode, Exam exam, String query, float[] queryVector, int limit) {
+        return switch (mode) {
+            case KEYWORD -> chunks.keywordSearch(exam, terms(query), limit);
+            case VECTOR -> chunks.vectorSearch(exam, queryVector, limit);
+            case HYBRID -> queryVector == null
+                    ? chunks.keywordSearch(exam, terms(query), limit)
+                    : fuse(List.of(chunks.vectorSearch(exam, queryVector, CANDIDATES),
+                            chunks.keywordSearch(exam, terms(query), CANDIDATES)), limit);
+        };
     }
 
     /** 순위 결합: 각 목록에서의 순위만 쓰므로 점수 단위가 다른 두 검색을 그대로 합칠 수 있다. */
@@ -112,8 +117,17 @@ public class Retriever {
      */
     public List<Evidence> evidence(Exam exam, String query) {
         try {
-            String method = embeddings.available() ? Mode.HYBRID.getLabel() : Mode.KEYWORD.getLabel();
-            return search(Mode.HYBRID, exam, query, EVIDENCE_COUNT).stream()
+            float[] vector = null;
+            if (embeddings.available()) {
+                try {
+                    vector = embeddings.embed(List.of(query)).get(0);
+                } catch (Exception e) {
+                    // 한도 초과 등으로 질의 임베딩에 실패하면 이번 검색만 키워드로 한다.
+                    log.warn("질의 임베딩 실패, 키워드 검색으로 대신합니다: {}", e.getMessage());
+                }
+            }
+            String method = vector != null ? Mode.HYBRID.getLabel() : Mode.KEYWORD.getLabel();
+            return search(Mode.HYBRID, exam, query, vector, EVIDENCE_COUNT).stream()
                     .map(h -> new Evidence(h.noteId(), h.noteTitle(), h.topicName(), h.chunkNo(), h.content(), method))
                     .toList();
         } catch (Exception e) {

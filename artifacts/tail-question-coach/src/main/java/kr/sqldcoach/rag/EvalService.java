@@ -52,6 +52,10 @@ public class EvalService {
     public Report run() {
         List<Item> items = items();
         boolean vectors = embeddings.available();
+        // 질문 임베딩은 한 번만(묶음으로) 구해서 벡터·혼합 두 방식에 같이 쓴다.
+        List<float[]> queryVectors = vectors
+                ? embeddings.embed(items.stream().map(Item::question).toList())
+                : null;
         List<Row> rows = items.stream().map(item -> new Row(item, new LinkedHashMap<>())).toList();
         List<ModeResult> results = new ArrayList<>();
 
@@ -63,8 +67,10 @@ public class EvalService {
             }
             int found = 0;
             double reciprocalSum = 0;
-            for (Row row : rows) {
-                List<Hit> hits = retriever.search(mode, null, row.item().question(), K);
+            for (int n = 0; n < rows.size(); n++) {
+                Row row = rows.get(n);
+                List<Hit> hits = retriever.search(mode, null, row.item().question(),
+                        queryVectors == null ? null : queryVectors.get(n), K);
                 int rank = 0;
                 for (int i = 0; i < hits.size(); i++) {
                     if (row.item().matches(hits.get(i))) {

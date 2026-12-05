@@ -1,7 +1,9 @@
 package kr.sqldcoach.config;
 
 import java.util.List;
-import kr.sqldcoach.rag.EmbeddingClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
@@ -16,10 +18,19 @@ import org.springframework.stereotype.Component;
 @Order(0)
 public class SchemaInitializer implements ApplicationRunner {
 
-    private final JdbcTemplate jdbc;
+    private static final Logger log = LoggerFactory.getLogger(SchemaInitializer.class);
+    /** pgvector의 HNSW 인덱스가 지원하는 최대 차원 */
+    private static final int HNSW_MAX_DIMENSIONS = 2000;
 
-    public SchemaInitializer(JdbcTemplate jdbc) {
+    private final JdbcTemplate jdbc;
+    private final int dimensions;
+
+    public SchemaInitializer(JdbcTemplate jdbc, @Value("${rag.embedding.dimensions}") int dimensions) {
+        if (dimensions < 1 || dimensions > HNSW_MAX_DIMENSIONS) {
+            throw new IllegalArgumentException("임베딩 차원은 1~" + HNSW_MAX_DIMENSIONS + " 사이여야 합니다: " + dimensions);
+        }
         this.jdbc = jdbc;
+        this.dimensions = dimensions;
     }
 
     @Override
@@ -39,7 +50,7 @@ public class SchemaInitializer implements ApplicationRunner {
                     embedding   vector(%d),
                     created_at  timestamptz not null default now(),
                     constraint uq_note_chunk_note_no unique (note_id, chunk_no)
-                )""".formatted(EmbeddingClient.DIMENSIONS),
+                )""".formatted(dimensions),
                 // FK 인덱스 (note_id는 위의 유니크 인덱스가 겸한다)
                 "create index if not exists idx_note_chunk_topic on note_chunk (topic_id)",
                 // 벡터 검색용 HNSW 인덱스 (코사인 거리)
@@ -50,6 +61,29 @@ public class SchemaInitializer implements ApplicationRunner {
                 "alter table topic drop constraint if exists ukmbunn9erv8nmf5lk1r2nu0nex",
                 // 문제 유형에 주관식이 추가됐다. 예전 값 목록으로 만들어진 CHECK 제약을 없앤다.
                 "alter table question drop constraint if exists question_type_check"
+        ).forEach(jdbc::execute);
+        migrateEmbeddingDimensions();
+    }
+
+    /**
+     * 임베딩 모델을 바꿔 차원이 달라졌으면 벡터 컬럼과 HNSW 인덱스를 새 차원으로 다시 만든다.
+     * 차원이 다른 벡터는 서로 비교할 수 없으므로 기존 벡터는 지운다. 그 뒤 전체 다시 색인이 필요하다.
+     */
+    private void migrateEmbeddingDimensions() {
+        Integer current = jdbc.queryForObject("""
+                select atttypmod from pg_attribute
+                 where attrelid = 'note_chunk'::regclass and attname = 'embedding'
+                """, Integer.class);
+        if (current != null && current == dimensions) {
+            return;
+        }
+        log.warn("임베딩 차원을 {}에서 {}(으)로 바꿉니다. 기존 벡터는 지워지므로 전체 다시 색인이 필요합니다.",
+                current, dimensions);
+        List.of(
+                "drop index if exists idx_note_chunk_embedding",
+                "alter table note_chunk alter column embedding type vector(" + dimensions + ") using null",
+                "create index idx_note_chunk_embedding on note_chunk using hnsw (embedding vector_cosine_ops)",
+                "update knowledge_note set embedded = false"
         ).forEach(jdbc::execute);
     }
 }

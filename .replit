@@ -22,3 +22,10 @@ timeoutMs = 20000
 [nix]
 channel = "stable-25_05"
 packages = ["jdk21", "maven"]
+
+[userenv]
+
+[userenv.shared]
+EMBEDDING_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+EMBEDDING_DIMENSIONS = "1536"
+EMBEDDING_MODEL = "gemini-embedding-001"
