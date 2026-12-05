@@ -85,6 +85,11 @@ public class Attempt {
     @Column(columnDefinition = "text")
     private List<String> weakPoints;
 
+    /** 채점할 때 근거로 쓴 개념 노트 조각 */
+    @Convert(converter = EvidenceListConverter.class)
+    @Column(columnDefinition = "text")
+    private List<Evidence> evidence;
+
     @Column(length = 500)
     private String errorMessage;
 
@@ -107,7 +112,8 @@ public class Attempt {
         this.createdAt = now;
     }
 
-    public void grade(boolean correct, String feedback, List<String> flaws, Instant now) {
+    public void grade(boolean correct, String feedback, List<String> flaws, List<Evidence> evidence, Instant now) {
+        this.evidence = evidence;
         this.correct = correct;
         this.feedback = feedback;
         this.flaws = flaws;
@@ -196,6 +202,10 @@ public class Attempt {
 
     public List<String> getWeakPoints() {
         return weakPoints;
+    }
+
+    public List<Evidence> getEvidence() {
+        return evidence == null ? List.of() : evidence;
     }
 
     public String getErrorMessage() {

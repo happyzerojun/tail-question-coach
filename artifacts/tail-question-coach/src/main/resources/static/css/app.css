@@ -485,3 +485,81 @@ textarea:focus, select:focus { outline: 3px solid rgba(245, 166, 35, 0.6); borde
 @media (min-width: 1000px) {
   .topic-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* ---------- 시험 선택 ---------- */
+.topbar { flex-wrap: wrap; row-gap: 0.55rem; }
+.exam-bar { flex-basis: 100%; display: flex; align-items: center; gap: 0.4rem; overflow-x: auto; }
+.exam-label { font-size: 0.78rem; color: rgba(255, 255, 255, 0.6); white-space: nowrap; }
+.exam-pill, .exam-admin {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.86rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.exam-pill.on { background: var(--amber); border-color: var(--amber); color: var(--ink-deep); font-weight: 600; }
+.exam-admin { margin-left: auto; border-style: dashed; }
+.exam-admin.on { background: rgba(255, 255, 255, 0.14); color: #fff; }
+html { scroll-padding-top: 112px; }
+.now { scroll-margin-top: 112px; }
+
+/* ---------- 근거 ---------- */
+.evidence { margin-top: 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.evidence summary { cursor: pointer; padding: 0.55rem 0.8rem; font-size: 0.88rem; color: var(--muted); }
+.evidence-label { font-weight: 600; color: var(--ink); margin-right: 0.35rem; }
+.evidence ul { padding: 0 0.8rem 0.6rem; }
+.evidence li { padding: 0.6rem 0; border-top: 1px dashed var(--line); }
+.evidence-source { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; margin-bottom: 0.2rem; font-size: 0.82rem; color: var(--muted); }
+.evidence-source a { font-weight: 600; }
+.evidence-text { margin: 0; font-size: 0.92rem; white-space: pre-line; }
+
+/* ---------- 개념 노트 관리, 검색 평가 ---------- */
+.tabs { display: flex; gap: 0.4rem; margin: 1rem 0; border-bottom: 1px solid var(--line); }
+.tabs a { padding: 0.55rem 0.9rem; text-decoration: none; color: var(--muted); font-weight: 500; border-bottom: 3px solid transparent; }
+.tabs a.on { color: var(--ink-deep); border-bottom-color: var(--amber); }
+.notice { background: var(--good-soft); color: var(--good); border-radius: 10px; padding: 0.7rem 0.9rem; font-weight: 500; }
+.status-box { border-radius: 12px; padding: 0.8rem 1rem; margin: 1rem 0; border: 1px solid var(--line); background: var(--card); font-size: 0.94rem; }
+.status-box.warn { border-color: #e6c88a; background: var(--amber-soft); }
+.status-box p { margin: 0 0 0.2rem; }
+.status-title { font-weight: 600; color: var(--ink-deep); }
+input[type="text"] {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #cfc7b4;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+input[type="text"]:focus { outline: 3px solid rgba(245, 166, 35, 0.6); border-color: var(--amber); }
+.chunk-list { counter-reset: chunk; margin-bottom: 1.25rem; }
+.chunk-list li {
+  counter-increment: chunk;
+  position: relative;
+  margin-top: 0.5rem;
+  padding: 0.7rem 0.9rem 0.7rem 2.6rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.94rem;
+  white-space: pre-line;
+}
+.chunk-list li::before { content: counter(chunk); position: absolute; left: 0.9rem; top: 0.7rem; font-family: var(--mono); color: var(--ink-soft); }
+.btn.danger { color: var(--bad); border-color: #e7b8b1; }
+.glossary { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.8rem; margin: 1rem 0; font-size: 0.92rem; }
+.glossary dt { font-family: var(--mono); font-weight: 500; color: var(--ink-deep); }
+.glossary dd { margin: 0; color: var(--muted); }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.data { width: 100%; border-collapse: collapse; font-size: 0.92rem; background: var(--card); }
+table.data th, table.data td { padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.data thead th { font-size: 0.82rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+table.data .num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+table.data td.miss { color: var(--bad); }
+.block { display: block; }

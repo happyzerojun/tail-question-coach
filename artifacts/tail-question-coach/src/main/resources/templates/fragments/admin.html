@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<nav class="tabs" th:fragment="tabs(current)" aria-label="개념 노트 메뉴">
+  <a th:href="@{/admin/notes}" th:classappend="${current == 'notes'} ? 'on'">노트 관리</a>
+  <a th:href="@{/admin/eval}" th:classappend="${current == 'eval'} ? 'on'">검색 평가</a>
+</nav>
+
+<!-- 색인 상태: 임베딩을 쓸 수 있는지, 조각이 몇 개인지 -->
+<section class="status-box" th:fragment="status" th:classappend="${embeddingAvailable} ? 'ok' : 'warn'">
+  <p class="status-title" th:if="${embeddingAvailable}">검색 방식: 혼합 (벡터 + 키워드, RRF)</p>
+  <p class="status-title" th:unless="${embeddingAvailable}">검색 방식: 키워드 검색만 사용 중</p>
+  <p th:if="${embeddingAvailable}" th:text="'임베딩 모델 ' + ${embeddingModel} + ' · 조각 ' + ${chunkCount} + '개 중 ' + ${embeddedCount} + '개에 벡터가 있습니다.'">상태</p>
+  <p th:unless="${embeddingAvailable}">
+    임베딩 모델을 쓸 수 없어 벡터 검색은 꺼져 있습니다.
+    <span th:text="'조각 ' + ${chunkCount} + '개는 키워드(pg_trgm) 검색으로 찾습니다.'">조각 80개</span>
+  </p>
+  <p class="muted" th:if="${!embeddingAvailable and embeddingReason != null}" th:text="'사유: ' + ${embeddingReason}">사유</p>
+</section>
+
+</body>
+</html>

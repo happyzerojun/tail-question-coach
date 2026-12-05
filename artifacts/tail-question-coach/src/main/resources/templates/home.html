@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/layout :: nav}"></header>
 <main class="page">
   <section class="hero">
-    <p class="eyebrow">SQL 개발자 자격시험</p>
+    <p class="eyebrow" th:text="${exam.fullName}">SQL 개발자 자격시험</p>
     <h1>답만 맞히지 말고, 왜 그런지까지.</h1>
     <p class="lead">주제를 고르면 기출 스타일 문제가 하나 나옵니다. 답과 이유를 적으면 채점한 뒤, 이유의 허점을 파고드는 꼬리질문이 최대 3단계까지 이어집니다.</p>
     <div class="hero-actions">

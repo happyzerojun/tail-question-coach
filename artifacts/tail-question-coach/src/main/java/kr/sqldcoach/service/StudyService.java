@@ -12,6 +12,8 @@ import kr.sqldcoach.coach.GeneratedQuestion;
 import kr.sqldcoach.coach.GradeResult;
 import kr.sqldcoach.coach.Transcript;
 import kr.sqldcoach.domain.Attempt;
+import kr.sqldcoach.domain.Evidence;
+import kr.sqldcoach.domain.Exam;
 import kr.sqldcoach.domain.Question;
 import kr.sqldcoach.domain.QuestionStatus;
 import kr.sqldcoach.domain.QuestionType;
@@ -54,7 +56,7 @@ public class StudyService {
     public record NewQuestion(Long id, boolean created) {
     }
 
-    public record GenerationInput(String subjectName, String topicName, String topicDescription,
+    public record GenerationInput(Exam exam, String subjectName, String topicName, String topicDescription,
                                   QuestionType type, List<String> recentStems) {
     }
 
@@ -81,12 +83,15 @@ public class StudyService {
         return questions.findByRequestKey(requestKey).map(Question::getId);
     }
 
-    /** SQL 결과 예측형은 SQL을 다루는 2과목에서만 낸다. 유형을 고르지 않으면 2과목은 반반으로 섞는다. */
+    /**
+     * 필기와 SQLD 1과목은 4지선다, 실기는 주관식이다.
+     * SQLD 2과목만 4지선다와 SQL 결과 예측 중에 고를 수 있고, 고르지 않으면 반반으로 섞는다.
+     */
     private static QuestionType chooseType(Topic topic, QuestionType requested) {
-        if (topic.getSubject() == 1) {
-            return QuestionType.MULTIPLE_CHOICE;
+        if (!topic.isTypeChoice()) {
+            return topic.getFixedType();
         }
-        if (requested != null) {
+        if (requested == QuestionType.MULTIPLE_CHOICE || requested == QuestionType.SQL_RESULT) {
             return requested;
         }
         return ThreadLocalRandom.current().nextBoolean() ? QuestionType.MULTIPLE_CHOICE : QuestionType.SQL_RESULT;
@@ -99,19 +104,19 @@ public class StudyService {
         List<String> recentStems = questions
                 .findTop8ByTopicIdAndStatusOrderByIdDesc(topic.getId(), QuestionStatus.READY)
                 .stream().map(Question::getStem).toList();
-        return new GenerationInput(topic.getSubjectName(), topic.getName(), topic.getDescription(),
+        return new GenerationInput(topic.getExam(), topic.getSubjectName(), topic.getName(), topic.getDescription(),
                 question.getType(), recentStems);
     }
 
     /** 출제 결과를 저장하고 첫 답변 칸(step 0)을 연다. 이미 처리된 문제면 아무것도 하지 않는다. */
     @Transactional
-    public void saveGenerated(Long questionId, GeneratedQuestion generated) {
+    public void saveGenerated(Long questionId, GeneratedQuestion generated, List<Evidence> evidence) {
         Question question = questions.findByIdForUpdate(questionId).orElseThrow();
         if (question.getStatus() != QuestionStatus.GENERATING) {
             return;
         }
         question.fill(generated.stem(), generated.code(), generated.choices(), generated.answer(),
-                generated.explanation(), generated.keyConcept());
+                generated.explanation(), generated.keyConcept(), evidence);
         attempts.save(new Attempt(question, 1, 0, null, clock.instant()));
     }
 
@@ -156,7 +161,8 @@ public class StudyService {
                 .filter(a -> a.getStep() < current.getStep())
                 .map(StudyService::toTurn)
                 .toList();
-        return new Transcript(question.getTopic().getName(), question.isMultipleChoice(), question.getStem(),
+        return new Transcript(question.getTopic().getExam(), question.getType().getLabel(),
+                question.getTopic().getName(), question.isMultipleChoice(), question.getStem(),
                 question.getCode(), question.getChoices(), question.getCorrectAnswerText(),
                 question.getExplanation(), previous, toTurn(current));
     }
@@ -170,13 +176,13 @@ public class StudyService {
      * '채점 중'이 아닌 답변이면 아무것도 하지 않으므로 결과가 두 번 저장되지 않는다.
      */
     @Transactional
-    public void saveGrading(Long attemptId, GradeResult result) {
+    public void saveGrading(Long attemptId, GradeResult result, List<Evidence> evidence) {
         Attempt attempt = attempts.findByIdForUpdate(attemptId).orElseThrow();
         if (attempt.getStatus() != kr.sqldcoach.domain.AttemptStatus.GRADING) {
             return;
         }
         Instant now = clock.instant();
-        attempt.grade(result.correct(), result.feedback(), result.flaws(), now);
+        attempt.grade(result.correct(), result.feedback(), result.flaws(), evidence, now);
         if (result.hasFollowUp()) {
             attempts.save(new Attempt(attempt.getQuestion(), attempt.getRoundNo(), attempt.getStep() + 1,
                     result.followUpQuestion(), now));

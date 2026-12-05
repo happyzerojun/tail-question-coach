@@ -61,6 +61,11 @@ public class Question {
     @Column(length = 200)
     private String keyConcept;
 
+    /** 출제할 때 근거로 쓴 개념 노트 조각 */
+    @Convert(converter = EvidenceListConverter.class)
+    @Column(columnDefinition = "text")
+    private List<Evidence> evidence;
+
     @Column(length = 500)
     private String errorMessage;
 
@@ -83,13 +88,14 @@ public class Question {
     }
 
     public void fill(String stem, String code, List<String> choices, String correctAnswer,
-                     String explanation, String keyConcept) {
+                     String explanation, String keyConcept, List<Evidence> evidence) {
         this.stem = stem;
         this.code = code;
         this.choices = choices;
         this.correctAnswer = correctAnswer;
         this.explanation = explanation;
         this.keyConcept = keyConcept;
+        this.evidence = evidence;
         this.status = QuestionStatus.READY;
         this.errorMessage = null;
     }
@@ -145,6 +151,15 @@ public class Question {
 
     public String getExplanation() {
         return explanation;
+    }
+
+    public List<Evidence> getEvidence() {
+        return evidence == null ? List.of() : evidence;
+    }
+
+    /** 답 입력 칸의 이름 */
+    public String getAnswerLabel() {
+        return type == QuestionType.SQL_RESULT ? "예상 결과" : "답";
     }
 
     public String getKeyConcept() {

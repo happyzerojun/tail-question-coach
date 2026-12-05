@@ -11,7 +11,8 @@ public record GradeResult(
         List<String> flaws,
         String followUpQuestion,
         List<String> summary,
-        List<String> weakPoints) {
+        List<String> weakPoints,
+        List<Integer> usedNotes) {
 
     public boolean hasFollowUp() {
         return followUpQuestion != null && !followUpQuestion.isBlank();

@@ -18,13 +18,14 @@
 
   <form class="card" method="post" th:action="@{/topics/{id}/questions(id=${stat.topic().id})}">
     <input type="hidden" name="requestKey" th:value="${requestKey}">
-    <fieldset class="type-picker" th:if="${stat.topic().subject == 2}">
+    <fieldset class="type-picker" th:if="${stat.topic().typeChoice}">
       <legend>문제 유형</legend>
       <label><input type="radio" name="type" value="AUTO" checked><span>아무거나</span></label>
       <label><input type="radio" name="type" value="MULTIPLE_CHOICE"><span>4지선다</span></label>
       <label><input type="radio" name="type" value="SQL_RESULT"><span>SQL 결과 예측</span></label>
     </fieldset>
-    <p class="muted" th:if="${stat.topic().subject == 1}">1과목은 4지선다 문제로 출제됩니다.</p>
+    <p class="muted" th:unless="${stat.topic().typeChoice}"
+       th:text="${stat.topic().fixedType.name() == 'SHORT_ANSWER'} ? '보기 없이 답을 직접 쓰는 주관식 문제로 출제됩니다.' : '4지선다 문제로 출제됩니다.'">4지선다 문제로 출제됩니다.</p>
     <button class="btn primary wide" type="submit" data-busy="출제를 요청하는 중">문제 출제</button>
   </form>
 

@@ -41,3 +41,14 @@ window.addEventListener("pageshow", (event) => {
 document.querySelectorAll("select[data-autosubmit]").forEach((select) => {
   select.addEventListener("change", () => select.form.submit());
 });
+
+// 4) 되돌릴 수 없는 작업은 한 번 더 묻는다.
+document.querySelectorAll("form[data-confirm]").forEach((form) => {
+  form.addEventListener("submit", (event) => {
+    if (!window.confirm(form.dataset.confirm)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      delete form.dataset.sent;
+    }
+  }, true);
+});

@@ -19,6 +19,7 @@
       <span class="answer-value" th:text="${q.correctAnswerText}">2번</span>
     </p>
     <p class="explanation" th:text="${q.explanation}">해설</p>
+    <details th:replace="~{fragments/study :: evidence(${q.evidence}, '출제 근거')}"></details>
   </section>
 
   <section class="round" th:each="r : ${note.rounds()}">

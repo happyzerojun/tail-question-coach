@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('개념 노트')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="page narrow">
+  <a class="back" th:href="@{/admin/notes}">개념 노트</a>
+  <h1 th:text="${note == null} ? '노트 추가' : '노트 수정'">노트 수정</h1>
+  <p th:replace="~{fragments/layout :: flash}"></p>
+  <p th:replace="~{fragments/layout :: message}"></p>
+
+  <form class="card" method="post" th:action="${note == null} ? @{/admin/notes} : @{/admin/notes/{id}(id=${note.id})}">
+    <label class="field">
+      <span>주제</span>
+      <select name="topicId" required>
+        <option value="">주제를 고르세요</option>
+        <option th:each="t : ${topics}" th:value="${t.id}" th:selected="${t.id == draftTopicId}"
+                th:text="${t.subjectName} + ' · ' + ${t.name}">2과목 · 조인</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>제목</span>
+      <input type="text" name="title" required maxlength="200" th:value="${draftTitle}">
+    </label>
+    <label class="field">
+      <span>내용</span>
+      <textarea name="content" rows="12" required maxlength="6000" th:text="${draftContent}"></textarea>
+    </label>
+    <p class="muted">빈 줄로 문단을 나누면 문단 하나가 검색 조각 하나가 됩니다. 한 문단에 개념 하나를 100~500자로 적는 것이 좋습니다. 책이나 사이트의 문장을 옮기지 말고 자신의 말로 요약해 주세요.</p>
+    <button class="btn primary" type="submit" data-busy="저장하고 색인하는 중">저장하고 다시 색인</button>
+  </form>
+
+  <section th:if="${note != null}">
+    <h2 th:text="'검색 조각 ' + ${chunks.size()} + '개'">검색 조각 2개</h2>
+    <p class="muted" th:if="${note.indexedAt != null}"
+       th:text="${#temporals.format(note.indexedAt.atZone(T(java.time.ZoneId).of('Asia/Seoul')), 'yyyy년 M월 d일 HH:mm')} + ' 색인 · ' + (${note.embedded} ? '벡터 + 키워드' : '키워드만')">색인 시각</p>
+    <ol class="chunk-list">
+      <li th:each="c : ${chunks}" th:text="${c}">조각 내용</li>
+    </ol>
+    <form method="post" th:action="@{/admin/notes/{id}/delete(id=${note.id})}" data-confirm="이 노트를 지울까요?">
+      <button class="btn ghost danger" type="submit">노트 지우기</button>
+    </form>
+  </section>
+</main>
+</body>
+</html>

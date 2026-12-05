@@ -63,9 +63,10 @@
             </label>
           </fieldset>
           <label class="field" th:unless="${q.multipleChoice}">
-            <span>예상 결과</span>
+            <span th:text="${q.answerLabel}">답</span>
             <textarea name="answer" rows="4" class="mono" required maxlength="4000"
-                      placeholder="SQL을 실행했을 때 나올 결과를 적어 주세요" th:text="${draftAnswer}"></textarea>
+                      th:placeholder="${q.type.name() == 'SQL_RESULT'} ? 'SQL을 실행했을 때 나올 결과를 적어 주세요' : '출력 결과, SQL, 용어 등 답을 직접 적어 주세요'"
+                      th:text="${draftAnswer}"></textarea>
           </label>
           <label class="field">
             <span>그렇게 답한 이유</span>
@@ -110,6 +111,7 @@
             <span class="answer-value" th:text="${q.correctAnswerText}">2번</span>
           </p>
           <p class="explanation" th:text="${q.explanation}">해설</p>
+          <details th:replace="~{fragments/study :: evidence(${q.evidence}, '출제 근거')}"></details>
         </section>
         <p class="review-note" th:if="${page.nextReview() != null}"
            th:text="${#temporals.format(page.nextReview().dueDate, 'M월 d일')} + '에 다시 풀도록 복습 일정에 넣었습니다. (' + ${page.nextReview().intervalDays} + '일 간격)'">

@@ -4,8 +4,8 @@
 <head th:fragment="head(title)">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title th:text="${title} + ' · SQLD 꼬리질문 코치'">SQLD 꼬리질문 코치</title>
-  <meta name="description" content="SQLD 기출 스타일 문제를 풀고, 답의 이유를 파고드는 꼬리질문으로 개념을 다지는 학습 코치">
+  <title th:text="${title} + ' · 꼬리질문 코치'">꼬리질문 코치</title>
+  <meta name="description" content="SQLD와 정보처리기사 기출 스타일 문제를 풀고, 답의 이유를 파고드는 꼬리질문으로 개념을 다지는 학습 코치">
   <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +19,7 @@
 
 <header class="topbar" th:fragment="nav">
   <a class="brand" th:href="@{/}">
-    <span class="brand-mark">SQLD</span>
+    <span class="brand-mark">왜?</span>
     <span class="brand-name">꼬리질문 코치</span>
   </a>
   <nav class="menu" aria-label="주 메뉴">
@@ -30,9 +30,18 @@
     <a th:href="@{/notes}" th:classappend="${active == 'notes'} ? 'on'">오답노트</a>
     <a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'on'">정답률</a>
   </nav>
+  <div class="exam-bar">
+    <span class="exam-label">시험</span>
+    <a class="exam-pill" th:each="e : ${exams}" th:href="@{/exam/{name}(name=${e.name()})}"
+       th:classappend="${e == exam} ? 'on'" th:attr="aria-current=${e == exam} ? 'true'"
+       th:text="${e.shortLabel}">SQLD</a>
+    <a class="exam-admin" th:href="@{/admin/notes}" th:classappend="${active == 'admin'} ? 'on'">개념 노트</a>
+  </div>
 </header>
 
 <p class="alert" th:fragment="flash" th:if="${error}" th:text="${error}" role="alert">오류</p>
+
+<p class="notice" th:fragment="message" th:if="${message}" th:text="${message}" role="status">알림</p>
 
 </body>
 </html>

@@ -3,6 +3,7 @@ package kr.sqldcoach.repo;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import kr.sqldcoach.domain.Exam;
 import kr.sqldcoach.domain.ReviewSchedule;
 import kr.sqldcoach.domain.ReviewStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,9 +14,11 @@ public interface ReviewScheduleRepository extends JpaRepository<ReviewSchedule, 
 
     List<ReviewSchedule> findByQuestionIdInAndStatus(Collection<Long> questionIds, ReviewStatus status);
 
-    List<ReviewSchedule> findByStatusAndDueDateLessThanEqualOrderByDueDateAscIdAsc(ReviewStatus status, LocalDate date);
+    List<ReviewSchedule> findByStatusAndDueDateLessThanEqualAndQuestionTopicExamOrderByDueDateAscIdAsc(
+            ReviewStatus status, LocalDate date, Exam exam);
 
-    List<ReviewSchedule> findByStatusAndDueDateGreaterThanOrderByDueDateAscIdAsc(ReviewStatus status, LocalDate date);
+    List<ReviewSchedule> findByStatusAndDueDateGreaterThanAndQuestionTopicExamOrderByDueDateAscIdAsc(
+            ReviewStatus status, LocalDate date, Exam exam);
 
-    long countByStatusAndDueDateLessThanEqual(ReviewStatus status, LocalDate date);
+    long countByStatusAndDueDateLessThanEqualAndQuestionTopicExam(ReviewStatus status, LocalDate date, Exam exam);
 }

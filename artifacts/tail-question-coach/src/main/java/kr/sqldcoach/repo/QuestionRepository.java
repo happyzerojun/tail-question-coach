@@ -4,6 +4,7 @@ import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import kr.sqldcoach.domain.Exam;
 import kr.sqldcoach.domain.Question;
 import kr.sqldcoach.domain.QuestionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -51,12 +52,13 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     /** 한 번이라도 틀린 답변이 있는 문제 = 오답노트 대상 */
     @Query("""
             select q from Question q
-             where (:topicId is null or q.topic.id = :topicId)
+             where q.topic.exam = :exam
+               and (:topicId is null or q.topic.id = :topicId)
                and exists (select 1 from Attempt a
                             where a.question = q
                               and a.status = kr.sqldcoach.domain.AttemptStatus.GRADED
                               and a.correct = false)
              order by q.id desc
             """)
-    List<Question> findWrongNotes(@Param("topicId") Long topicId);
+    List<Question> findWrongNotes(@Param("exam") Exam exam, @Param("topicId") Long topicId);
 }

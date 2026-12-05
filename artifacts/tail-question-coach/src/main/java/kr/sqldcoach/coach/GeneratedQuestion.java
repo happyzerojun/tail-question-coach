@@ -11,5 +11,6 @@ public record GeneratedQuestion(
         List<String> choices,
         String answer,
         String explanation,
-        String keyConcept) {
+        String keyConcept,
+        List<Integer> usedNotes) {
 }

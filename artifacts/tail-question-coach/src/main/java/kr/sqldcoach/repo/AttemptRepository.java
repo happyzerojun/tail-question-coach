@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import kr.sqldcoach.domain.Attempt;
+import kr.sqldcoach.domain.Exam;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -20,7 +21,7 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
 
     List<Attempt> findByQuestionIdInOrderByRoundNoAscStepAsc(Collection<Long> questionIds);
 
-    Optional<Attempt> findTopByOrderByIdDesc();
+    Optional<Attempt> findTopByQuestionTopicExamOrderByIdDesc(Exam exam);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Attempt a where a.id = :id")

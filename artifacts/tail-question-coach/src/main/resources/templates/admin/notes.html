@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('개념 노트')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="page narrow">
+  <h1>개념 노트</h1>
+  <p class="lead dark">출제, 채점, 꼬리질문에 근거로 쓰이는 주제별 핵심 개념 노트입니다. 노트는 문단 단위 조각으로 나뉘어 검색되고, 저장하면 바로 다시 색인됩니다.</p>
+  <nav th:replace="~{fragments/admin :: tabs('notes')}"></nav>
+  <p th:replace="~{fragments/layout :: message}"></p>
+  <section th:replace="~{fragments/admin :: status}"></section>
+
+  <div class="actions">
+    <a class="btn primary" th:href="@{/admin/notes/new}">노트 추가</a>
+    <form method="post" th:action="@{/admin/notes/reindex}">
+      <button class="btn ghost" type="submit" data-busy="색인하는 중">전체 다시 색인</button>
+    </form>
+  </div>
+
+  <h2 th:text="${exam.label} + ' 노트 ' + ${notes.size()} + '개'">SQLD 노트 16개</h2>
+  <p class="empty" th:if="${notes.isEmpty()}">이 시험에는 아직 노트가 없습니다.</p>
+  <ul class="note-list">
+    <li th:each="n : ${notes}">
+      <a class="note-row" th:href="@{/admin/notes/{id}(id=${n.id})}">
+        <span class="note-meta">
+          <span class="tag" th:text="${n.topic.name}">조인</span>
+          <span class="muted" th:text="'조각 ' + ${n.chunkCount} + '개 · ' + (${n.embedded} ? '벡터 + 키워드' : '키워드') + ' 색인'">조각 2개</span>
+        </span>
+        <span class="note-stem" th:text="${n.title}">외부 조인과 ON 절 조건</span>
+        <span class="note-foot" th:text="${#strings.abbreviate(n.content, 90)}">내용</span>
+      </a>
+    </li>
+  </ul>
+</main>
+</body>
+</html>

@@ -12,6 +12,7 @@ import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 import kr.sqldcoach.domain.Attempt;
 import kr.sqldcoach.domain.AttemptStatus;
+import kr.sqldcoach.domain.Exam;
 import kr.sqldcoach.domain.Question;
 import kr.sqldcoach.domain.QuestionStatus;
 import kr.sqldcoach.domain.ReviewSchedule;
@@ -73,7 +74,7 @@ public class ViewService {
     public record SubjectGroup(int subject, String name, List<TopicStat> topics) {
     }
 
-    public List<TopicStat> topicStats() {
+    public List<TopicStat> topicStats(Exam exam) {
         Map<Long, long[]> counts = new LinkedHashMap<>();
         for (AttemptRepository.GradedCount row : attempts.countGradedByTopic()) {
             long[] c = counts.computeIfAbsent(row.getTopicId(), id -> new long[4]);
@@ -86,14 +87,14 @@ public class ViewService {
                 c[3] += correct ? row.getTotal() : 0;
             }
         }
-        return topics.findAllByOrderBySubjectAscSortOrderAsc().stream().map(topic -> {
+        return topics.findByExamOrderBySubjectAscSortOrderAsc(exam).stream().map(topic -> {
             long[] c = counts.getOrDefault(topic.getId(), new long[4]);
             return new TopicStat(topic, c[0], c[1], c[2], c[3]);
         }).toList();
     }
 
-    public List<SubjectGroup> subjectGroups() {
-        Map<Integer, List<TopicStat>> bySubject = topicStats().stream()
+    public List<SubjectGroup> subjectGroups(Exam exam) {
+        Map<Integer, List<TopicStat>> bySubject = topicStats(exam).stream()
                 .collect(Collectors.groupingBy(s -> s.topic().getSubject(), LinkedHashMap::new, Collectors.toList()));
         return bySubject.entrySet().stream()
                 .map(e -> new SubjectGroup(e.getKey(), e.getValue().get(0).topic().getSubjectName(), e.getValue()))
@@ -101,21 +102,24 @@ public class ViewService {
     }
 
     public TopicStat topicStat(Long topicId) {
-        return topicStats().stream().filter(s -> s.topic().getId().equals(topicId)).findFirst()
+        Topic topic = topics.findById(topicId)
                 .orElseThrow(() -> new NoSuchElementException("주제를 찾을 수 없습니다."));
+        return topicStats(topic.getExam()).stream().filter(s -> s.topic().getId().equals(topicId)).findFirst()
+                .orElseThrow();
     }
 
     public List<Question> recentQuestions(Long topicId) {
         return questions.findTop5ByTopicIdAndStatusOrderByIdDesc(topicId, QuestionStatus.READY);
     }
 
-    public long dueCount() {
-        return schedules.countByStatusAndDueDateLessThanEqual(ReviewStatus.PENDING, LocalDate.now(clock));
+    public long dueCount(Exam exam) {
+        return schedules.countByStatusAndDueDateLessThanEqualAndQuestionTopicExam(
+                ReviewStatus.PENDING, LocalDate.now(clock), exam);
     }
 
     /** 가장 최근에 손댄 풀이가 아직 끝나지 않았으면 그 문제를 돌려준다. */
-    public Question unfinishedQuestion() {
-        return attempts.findTopByOrderByIdDesc()
+    public Question unfinishedQuestion(Exam exam) {
+        return attempts.findTopByQuestionTopicExamOrderByIdDesc(exam)
                 .filter(a -> !(a.isGraded() && a.isFinalStep()))
                 .map(Attempt::getQuestion)
                 .orElse(null);
@@ -192,8 +196,8 @@ public class ViewService {
                           ReviewSchedule nextReview) {
     }
 
-    public List<NoteRow> wrongNotes(Long topicId) {
-        List<Question> wrong = questions.findWrongNotes(topicId);
+    public List<NoteRow> wrongNotes(Exam exam, Long topicId) {
+        List<Question> wrong = questions.findWrongNotes(exam, topicId);
         if (wrong.isEmpty()) {
             return List.of();
         }
@@ -249,14 +253,14 @@ public class ViewService {
 
     // ---------- 복습 ----------
 
-    public List<ReviewSchedule> dueReviews() {
-        return schedules.findByStatusAndDueDateLessThanEqualOrderByDueDateAscIdAsc(
-                ReviewStatus.PENDING, LocalDate.now(clock));
+    public List<ReviewSchedule> dueReviews(Exam exam) {
+        return schedules.findByStatusAndDueDateLessThanEqualAndQuestionTopicExamOrderByDueDateAscIdAsc(
+                ReviewStatus.PENDING, LocalDate.now(clock), exam);
     }
 
-    public List<ReviewSchedule> upcomingReviews() {
-        return schedules.findByStatusAndDueDateGreaterThanOrderByDueDateAscIdAsc(
-                ReviewStatus.PENDING, LocalDate.now(clock));
+    public List<ReviewSchedule> upcomingReviews(Exam exam) {
+        return schedules.findByStatusAndDueDateGreaterThanAndQuestionTopicExamOrderByDueDateAscIdAsc(
+                ReviewStatus.PENDING, LocalDate.now(clock), exam);
     }
 
     public LocalDate today() {

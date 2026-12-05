@@ -39,8 +39,26 @@
         <li th:each="flaw : ${a.flaws}" th:text="${flaw}">허점</li>
       </ul>
     </div>
+    <details th:replace="~{fragments/study :: evidence(${a.evidence}, '채점 근거')}"></details>
   </div>
 </article>
+
+<!-- 근거: 출제나 채점에 쓴 개념 노트 조각 -->
+<details class="evidence" th:fragment="evidence(items, label)" th:if="${!items.isEmpty()}">
+  <summary>
+    <span class="evidence-label" th:text="${label}">근거</span>
+    <span th:text="'개념 노트 조각 ' + ${items.size()} + '개'">개념 노트 조각 2개</span>
+  </summary>
+  <ul>
+    <li th:each="e : ${items}">
+      <p class="evidence-source">
+        <a th:href="@{/admin/notes/{id}(id=${e.noteId()})}" th:text="${e.topicName()} + ' · ' + ${e.noteTitle()}">조인 · 외부 조인</a>
+        <span th:text="'조각 ' + ${e.chunkNo()} + ' · ' + ${e.method()} + ' 검색'">조각 1 · 키워드 검색</span>
+      </p>
+      <p class="evidence-text" th:text="${e.text()}">조각 내용</p>
+    </li>
+  </ul>
+</details>
 
 <!-- 풀이가 끝난 뒤의 정리: 핵심 개념 3줄, 틀린 지점 -->
 <section class="card wrapup" th:fragment="wrapup(last, wrongCount)">
