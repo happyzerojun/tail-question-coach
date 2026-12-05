@@ -50,11 +50,24 @@ SQLD와 정보처리기사(필기·실기)를 준비하며 직접 쓰려고 만�
 
 ## 🚀 실행
 
+필요한 것: Java 21, Maven, Docker
+
 ```bash
 cd artifacts/tail-question-coach
+docker compose up -d                  # PostgreSQL 16 + pgvector (포트 5433)
+cp .env.example .env                  # 키는 선택. 비워 둬도 서버는 뜹니다
+set -a; source .env; set +a
 mvn spring-boot:run
 ```
 
-필요한 환경 변수: `DATABASE_URL`, Claude 호출용 키, 임베딩용 `EMBEDDING_API_KEY`(없으면 키워드 검색만 동작).
+http://localhost:8080 에서 확인합니다. 키에 따라 켜지는 기능이 다릅니다.
+
+| `.env`에 넣은 키 | 동작 |
+| --- | --- |
+| 없음 | 개념 노트 보기, 키워드 검색. 출제를 누르면 키가 없다는 안내가 나옵니다 |
+| `ANTHROPIC_API_KEY` | 출제, 채점, 꼬리질문까지 전체 |
+| `EMBEDDING_API_KEY` (Gemini) 추가 | 벡터 검색이 켜져 혼합 검색(RRF)으로 근거를 찾습니다 |
+
+확장(vector, pg_trgm), 테이블, 개념 노트 44개는 앱이 시작할 때 만듭니다. Replit에서는 `AI_INTEGRATIONS_ANTHROPIC_*` 변수로 같은 코드가 동작합니다.
 
 자동 테스트는 아직 없어요. GitHub Actions는 컴파일과 패키징(`mvn -DskipTests package`)만 확인해요.
