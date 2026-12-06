@@ -46,9 +46,9 @@ SQLD와 정보처리기사(필기·실기)를 준비하며 직접 쓰려고 만�
 
 ## ✨ 화면
 
-**▶ 내레이션 시연 영상 (65초, 목소리·배경음 포함)** 키 없이 되는 범위: 개념 노트와 검색 평가 실행
+**▶ 내레이션 시연 영상 (71초, 목소리·배경음 포함)** 실제 Claude로 출제 → 답 작성 → 채점 → 꼬리질문 → 통과 (출제·채점 대기 시간은 영상에서 줄였어요)
 
-https://github.com/user-attachments/assets/0a29c3aa-2585-4569-ba24-5b02f1829a36
+https://github.com/user-attachments/assets/bf66e6c3-dba1-4a10-815b-be205b216264
 
 <sub>재생이 안 되면 [영상 파일](docs/demo/narrated.mp4)을 열어 주세요.</sub>
 
@@ -57,8 +57,6 @@ https://github.com/user-attachments/assets/0a29c3aa-2585-4569-ba24-5b02f1829a36
 ![시연 GIF](docs/demo/demo.gif)
 
 </details>
-
-> 출제·채점·꼬리질문 화면은 Claude API 키가 필요해서 이 영상에는 없어요.
 
 ## 🚀 실행
 
